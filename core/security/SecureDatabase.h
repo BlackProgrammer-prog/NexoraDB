@@ -40,6 +40,9 @@ public:
     DataReply execute(const std::string& token,const DataRequest& request);
     // Returns operational readiness only, never data, metrics or configuration.
     bool ready() const noexcept;
+    // Fixed, data-free host maintenance inventory. Never returns collection names,
+    // raw handles, documents, identities or a backup capability.
+    std::string maintenanceStatus() const;
     core::DBResult prepareShutdown();
 private:
     friend class GraphGateway;

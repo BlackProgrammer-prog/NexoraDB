@@ -60,6 +60,26 @@ void SecureDatabase::refreshProjection(const std::string& collection) {
     if(callback) callback(collection);
 }
 bool SecureDatabase::ready() const noexcept {return !authority_->commitUncertain() && engine_->IsHealthy();}
+std::string SecureDatabase::maintenanceStatus() const {
+    auto formats=engine_->FormatVersions();
+    bool indexes_ready=true;
+    for(const auto& collection:engine_->ListCollections())
+        for(const auto& index:engine_->GetIndexes(collection))
+            if(index.state!=core::IndexState::Ready)indexes_ready=false;
+    const auto health=Json::parse(engine_->HealthReport());
+    std::string fence;
+    auto migration=engine_->txn_db_->Get(rocksdb::ReadOptions(),"meta:format:documents",&fence);
+    const std::string migration_status=migration.ok()&&(fence=="1"||fence=="2"||fence=="3")?"idle":
+        migration.ok()||migration.IsNotFound()?"running":"unsupported";
+    const auto path=std::filesystem::weakly_canonical(engine_->db_path_).string();
+    unsigned char digest[32];char identity[65];crypto_hash_sha256(digest,reinterpret_cast<const unsigned char*>(path.data()),path.size());
+    sodium_bin2hex(identity,sizeof(identity),digest,sizeof(digest));
+    return Json{{"schema",1},{"native_initialized",true},{"storage_open",ready()},
+        {"storage_healthy",health.value("ready",false)},{"indexes_ready",indexes_ready},
+        {"active_transactions",impl_->transactions->load()},
+        {"format_inventory",formats.success?Json::parse(formats.data):Json{{"installed",false},{"error",formats.error_msg}}},
+        {"migration_status",migration_status},{"storage_identity",std::string(identity)}}.dump();
+}
 core::DBResult SecureDatabase::prepareShutdown() {
     if(authority_->commitUncertain()) return core::DBResult::Err("IAM commit outcome uncertain; offline inspection required","io_error");
     return engine_->PrepareShutdown();
