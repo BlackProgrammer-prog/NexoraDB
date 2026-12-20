@@ -69,6 +69,8 @@ from .query_routes import install_query_routes
 from .performance import PerformanceUpdate
 from .native_iam import NativeTokenContextMiddleware, authenticate_token, current_native_token
 from .iam_routes import install_iam_routes
+from .update_routes import install_update_routes
+from .maintenance_routes import install_maintenance_routes
 from .security import TokenError, decode_access_token
 from .service import (
     InternalUserEngine,
@@ -223,6 +225,8 @@ def create_app(
 
     install_query_routes(app, current_token_payload, get_engine, get_optional_graph_manager)
     install_iam_routes(app, get_engine, current_token_payload)
+    install_update_routes(app, current_token_payload)
+    install_maintenance_routes(app)
 
     @app.middleware("http")
     async def record_monitoring_request(request: Request, call_next: Callable[..., Any]) -> Any:
