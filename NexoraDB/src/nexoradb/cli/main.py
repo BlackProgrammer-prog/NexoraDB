@@ -34,6 +34,7 @@ from .query_client import QueryClientError, strict_json
 from .query_workspace import QueryWorkspace
 from .tasks import ScreenTasks
 from .security_panel import SecurityPanel
+from .update_panel import UpdatePanel
 
 DEFAULT_APP_SCOPES = ["query:execute"]
 SCOPE_PRESETS: dict[str, list[str]] = {
@@ -612,6 +613,9 @@ class MainScreen(ScreenTasks, Screen[None]):
                         is_superuser=self.session.is_superuser,
                         protected_root=self.session.protected_root,
                     )
+                if self.session.is_superuser:
+                    with TabPane("Software updates", id="updates-tab"):
+                        yield UpdatePanel(self.client.base_url, self.session.access_token)
         yield Footer()
 
     # ── Monitor layout ────────────────────────────────────────────────────
