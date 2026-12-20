@@ -62,13 +62,14 @@ jobs:
             # Autoconf dependency probes and GoogleTest discovery also execute
             # TSan binaries, so the existing no-ASLR setting must cover builds.
             setarch "$(uname -m)" -R cmake --preset tsan-full -DNEXORA_BUILD_PYTHON=OFF
-            setarch "$(uname -m)" -R cmake --build build/tsan-full --target nexora_doc_tests nexora_graph_tests nexora_iam nexora_iam_tests --parallel 2
+            setarch "$(uname -m)" -R cmake --build build/tsan-full --target nexora_doc_tests nexora_graph_tests nexora_iam nexora_iam_tests nexora_lifecycle_tests --parallel 2
           else
             cmake --preset ${{ matrix.preset }} -DNEXORA_BUILD_PYTHON=${{ matrix.preset == 'debug' && 'ON' || 'OFF' }}
-            cmake --build build/${{ matrix.preset }} --target nexora_doc_tests nexora_graph_tests nexora_iam nexora_iam_tests --parallel 2
+            cmake --build build/${{ matrix.preset }} --target nexora_doc_tests nexora_graph_tests nexora_iam nexora_iam_tests nexora_lifecycle_tests --parallel 2
           fi
           if [ '${{ matrix.preset }}' != tsan-full ]; then cmake --build build/${{ matrix.preset }} --target nexora_iam_crash_probe --parallel 2; fi
           if [ '${{ matrix.preset }}' = debug ]; then cmake --build build/debug --target nexoradb_py --parallel 2; fi
+          if [ '${{ matrix.preset }}' = debug ]; then cmake --build build/debug --target nexora-updater nexora-release nexora-maintenance nexora_old_release_fixture nexora-managed-integration --parallel 2; fi
       - name: Native tests
         run: |
           if [ '${{ matrix.preset }}' = tsan-full ]; then
@@ -92,6 +93,8 @@ jobs:
           python3 tests/test_operations_metrics.py
           python3 -m pytest -q tests/test_memory_ownership.py tests/test_memory_reporting.py
           python3 -m pytest -q tests/test_native_iam_http.py tests/test_iam_tui.py tests/test_iam_query_syntax.py
+          python3 -m pip install 'uv>=0.13,<1'
+          NEXORA_LIFECYCLE_BUILD="$PWD/build/debug" PYTHONPATH="$PWD/NexoraDB/src:$PWD/tests" python3 -m pytest -q tests/test_update_cli.py tests/test_update_tui.py tests/test_software_lifecycle_api.py tests/test_maintenance_health.py tests/test_release_tooling.py tests/test_managed_update_integration.py tests/test_backup_restore.py
           python3 -m pytest -q tests/test_resource_budget.py tests/test_bounded_execution.py --junitxml=build/debug/mem003004-tests.xml
           python3 -m pytest -q tests/test_execution_lifecycle.py tests/test_api_capacity_streaming.py tests/test_query_contracts.py --junitxml=build/debug/mem005006-tests.xml
           python3 scripts/verify_execution_lifecycle.py --directory build/debug/mem005006-signal --native build/debug/nexoradb.cpython-310-x86_64-linux-gnu.so

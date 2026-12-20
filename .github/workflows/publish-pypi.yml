@@ -91,7 +91,7 @@ jobs:
             -DCMAKE_TOOLCHAIN_FILE="${VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake" \
             -DPython_EXECUTABLE="$(command -v python)" \
             -DBUILD_TESTING=ON -DNEXORA_BUILD_GRAPH=ON
-          cmake --build build-wheel --target nexoradb_py nexora_iam nexora_iam_tests nexora_iam_crash_probe nexora_doc_tests nexora_graph_tests --parallel 2
+          cmake --build build-wheel --target nexoradb_py nexora_iam nexora_iam_tests nexora_iam_crash_probe nexora_doc_tests nexora_graph_tests nexora_lifecycle_tests --parallel 2
           install -Dm755 nexoradb.cpython-310-*.so \
             NexoraDB/src/nexoradb/native/nexoradb.cpython-310-x86_64-linux-gnu.so
           install -Dm755 build-wheel/nexora_iam NexoraDB/src/nexoradb/native/nexora_iam

@@ -1,0 +1,30 @@
+name: Lifecycle native platform validation
+on:
+  workflow_dispatch:
+    inputs:
+      authorize_isolated_systemd:
+        description: 'Run service mutations only on the disposable hosted Linux VM fixture'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  windows-readonly:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build native SCM validation without database dependencies
+        run: cmake -S core/platform/service_manager/tests/native-smoke -B build/service-native
+      - run: cmake --build build/service-native --config Release
+      - run: ctest --test-dir build/service-native -C Release --output-on-failure
+  isolated-systemd:
+    if: inputs.authorize_isolated_systemd
+    runs-on: ubuntu-22.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y libsystemd-dev pkg-config
+      - run: cmake -S core/platform/service_manager/tests/native-smoke -B build/service-native
+      - run: cmake --build build/service-native --parallel 2
+      - name: Explicitly authorized disposable fixture only
+        run: sudo --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT python3 scripts/validate_isolated_systemd.py --binary build/service-native/nexora_service_native_smoke --authorize-disposable-fixture
