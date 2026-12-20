@@ -25,6 +25,15 @@ Release 0.5.3: [changes and upgrade precautions](docs/releases/v0.5.3.md).
 Native IAM: [setup and security boundaries](docs/security/native-iam.md),
 [مدیریت کاربران، سینتکس نقش‌ها و بازیابی رمز](docs/security/users-and-recovery-fa.md).
 Architecture: [Graphy review and phased C++ runtime roadmap](docs/architecture/CPP_RUNTIME_ROADMAP_FA.md).
+Service management and updates: [architecture](docs/architecture/SERVICE_LIFECYCLE.md),
+[operator guide and implementation limits](docs/lifecycle/OPERATIONS.md).
+
+The regular terminal command supports `nexoradb update check`, `status`, `download`,
+`install`, `history`, `doctor`, and `recover` (including `--json`). Linux server
+updates use explicitly owned pip/uv environments and signed releases; application
+dependencies remain check-only. See the [validation report](docs/lifecycle/IMPLEMENTATION_STATUS.md)
+for tested behavior and deployment gates. Software updates are also available in
+the admin dashboard and the administrator TUI tab.
 Wheel target: **Linux x86_64, CPython 3.10**; see the release notes for platform details.
 
 > **Experimental / Alpha.** NexoraDB is an open-source research project focused on
@@ -34,8 +43,10 @@ Wheel target: **Linux x86_64, CPython 3.10**; see the release notes for platform
 ## What is NexoraDB?
 
 NexoraDB combines a document engine, a graph subsystem, and **NexoraQL**, its
-SQL-like query language. Applications can use the native Python API directly,
-execute NexoraQL locally, or connect through the HTTP API, dashboard, and CLI.
+SQL-like query language. Python applications connect to a running server through
+the Python driver, using document helpers or parameterized NexoraQL queries.
+The dashboard and CLI use the same service; embedded engine APIs are also available
+for engine development and specialized local integrations.
 
 - **Documents:** JSON-style records stored through a versioned BSON representation
   in RocksDB, with CRUD, secondary indexes, schema checks, and explicit transactions.
@@ -115,47 +126,57 @@ Run installed-package examples from outside the repository root: a build-tree
 
 ## Quick start
 
-Execute **NexoraQL through the installed Python package**. This example uses an
-isolated temporary database, explicitly selects durable document writes, and
-closes the engine after use.
+### Start a local server
 
-~~~python
-import json
-from pathlib import Path
-from tempfile import TemporaryDirectory
+After installing the package, initialize a new empty database once and start
+the server. The initialization command prompts you to create the owner account;
+save its recovery factors offline.
 
-import nexoradb
-from nexoradb.parser import Executor
-
-with TemporaryDirectory(prefix="nexora-demo-") as directory:
-    settings = nexoradb.RocksSettings()
-    settings.durability = nexoradb.DocumentDurability.Durable
-    engine = nexoradb.DocEngine(str(Path(directory) / "db"), rocks_settings=settings)
-    query = Executor(engine)
-
-    try:
-        query.execute_text("CREATE COLLECTION users;")
-        query.execute_text(
-            "INSERT INTO users VALUES ($document);",
-            {"document": {"_id": "u1", "username": "alice", "age": 28}},
-        )
-        results = query.execute_text(
-            "SELECT username, age FROM users WHERE age >= $age LIMIT $limit;",
-            {"age": 18, "limit": 10},
-        )
-        print(json.dumps(results, indent=2))
-    finally:
-        query.abort_transaction()
-        result = engine.prepare_shutdown()
-        if not result.success:
-            raise RuntimeError(result.error_msg)
-        del query, engine
+~~~bash
+nexoradb-iam init /absolute/path/to/nexoradb-data
+export NEXORADB_DB_PATH=/absolute/path/to/nexoradb-data
+nexoradb server --host 127.0.0.1 --port 8000
 ~~~
 
-For a local session that also owns a graph manager, use
-`from nexoradb.parser import NexoraQLSession`.
-Session and service defaults should be checked separately; the explicit durability
-settings above apply to this example.
+For an existing database, follow the [upgrade guide](docs/releases/v0.5.3.md)
+instead of running `init`.
+
+### Connect from Python
+
+Run this in another terminal with the package installed. Use the credentials
+created during initialization. The driver handles authentication and connection
+pooling; the context manager closes connections and logs out on exit.
+
+~~~python
+from getpass import getpass
+from nexoradb.api import NexoraDBClient
+
+with NexoraDBClient.connect(
+    url="http://127.0.0.1:8000",
+    username=input("Username: "),
+    password=getpass("Password: "),
+) as db:
+    db.create_collection("users")
+    db.insert_one("users", {"_id": "u1", "username": "alice", "age": 28})
+    print(db.find("users", limit=10).rows)
+
+    result = db.execute(
+        "SELECT username, age FROM users WHERE age >= $age LIMIT $limit;",
+        {"age": 18, "limit": 10},
+    )
+    print(result.rows)
+~~~
+
+Run the collection creation and sample insert once on a fresh database.
+Use Python dictionaries for documents and bound parameters for query values.
+`execute()` returns a `QueryResult` with `rows`, `columns`, and
+`execution_time_ms`; query and authorization failures raise driver exceptions.
+
+For services with an application token, use
+`from nexoradb.api import connect` and
+`with connect(url="https://db.example.com", token=app_token) as db:`.
+Remote connections require HTTPS. See the [Python driver guide](NexoraDB/src/nexoradb/api/README.md)
+for tokens, batch inserts, streaming cursors, and error handling.
 
 ## NexoraQL
 
@@ -209,8 +230,8 @@ EDGE EXISTS FROM User('u1') TO User('u2') TYPE FOLLOWS;
 GRAPH STATS social;
 ~~~
 
-Graph statements require a session/executor with a graph manager, such as
-`NexoraQLSession(db_path, graph_dir)`. The document and graph statements share
+Run graph statements through the same Python driver's `db.execute()` method;
+the server owns the graph manager. The document and graph statements share
 a language, but their persistence is not one atomic commit domain. Mapping
 filters/properties and automatic reconciliation have known limitations.
 
@@ -347,7 +368,7 @@ For backup and restore, use the [recovery runbook](docs/cpp/PRODUCTION_RECOVERY.
 | graph/ | Graph storage, projections, snapshots, scheduling and algorithms |
 | bindings/ | Python bindings and native data-transfer interfaces |
 | NexoraDB/src/nexoradb/parser/ | NexoraQL grammar, AST, parser and executor |
-| NexoraDB/src/nexoradb/api/ | HTTP API and client |
+| NexoraDB/src/nexoradb/api/ | Public Python driver for the HTTP API |
 | NexoraDB/src/nexoradb_admin/ | Admin backend, authentication and query handling |
 | frontend/ | React dashboard |
 | nexora-scale-lab/ | Reproducible experiment suite |
