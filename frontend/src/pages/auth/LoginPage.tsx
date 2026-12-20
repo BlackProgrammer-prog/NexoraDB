@@ -24,7 +24,7 @@ export function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const candidate = (location.state as LoginLocationState | null)?.from?.pathname
-  const redirectTo = candidate && ['/dashboard', '/collections', '/documents', '/graphs', '/query', '/app-tokens'].includes(candidate)
+  const redirectTo = candidate && ['/dashboard', '/collections', '/documents', '/graphs', '/query', '/app-tokens', '/updates'].includes(candidate)
     ? candidate
     : '/collections'
 
