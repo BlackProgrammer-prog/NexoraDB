@@ -23,8 +23,7 @@ React `/security` and TUI **Account and access** provide user/password/permissio
 forms. Non-owner password resets use an administrator-issued one-time token;
 owner recovery uses `nexoradb-iam recover /absolute/path/to/db` with the service
 stopped. Read the [IAM guide](https://github.com/BlackProgrammer-prog/NexoraDB/blob/main/docs/security/native-iam.md)
-before migration. Enrolled stores cannot be downgraded in place, and the legacy
-embedded API example below applies only to trusted, unenrolled local stores.
+before migration. Enrolled stores cannot be downgraded in place.
 
 ## Platform support
 
@@ -64,16 +63,42 @@ python -c "import nexoradb; print(nexoradb.__version__)"
 
 ## Basic usage
 
-```python
-import nexoradb
+Start the server after the initialization described above:
 
-db = nexoradb.DocEngine("./nexoradb-data")
-db.create_collection("users")
-db.insert_one("users", '{"_id":"u1","name":"Alice","age":28}')
-
-user = db.find_by_id("users", "u1")
-print(user.data)
+```bash
+export NEXORADB_DB_PATH=/absolute/path/to/db
+nexoradb server --host 127.0.0.1 --port 8000
 ```
+
+In your Python application, connect with the account created during initialization:
+
+```python
+from getpass import getpass
+from nexoradb.api import NexoraDBClient
+
+with NexoraDBClient.connect(
+    url="http://127.0.0.1:8000",
+    username=input("Username: "),
+    password=getpass("Password: "),
+) as db:
+    db.create_collection("users")
+    db.insert_one("users", {"_id": "u1", "name": "Alice", "age": 28})
+    print(db.find("users", limit=10).rows)
+
+    result = db.execute(
+        "SELECT name, age FROM users WHERE age >= $age LIMIT $limit;",
+        {"age": 18, "limit": 10},
+    )
+    print(result.rows)
+```
+
+Run the collection creation and insert once on a fresh database. Documents are
+Python dictionaries; query values use bound parameters. The driver manages
+authentication and connection pooling, and closes connections on context exit.
+Remote servers require HTTPS. Applications can also use
+`connect(url=..., token=...)` from `nexoradb.api` with an application token.
+See the [driver guide](https://github.com/BlackProgrammer-prog/NexoraDB/blob/main/NexoraDB/src/nexoradb/api/README.md)
+for batches, cursors, and errors.
 
 Upgrade to the latest published version with:
 
