@@ -10,7 +10,8 @@ case "$mode" in
         "${privilege[@]}" apt-get update
         "${privilege[@]}" apt-get install --yes --no-install-recommends \
             cmake make gcc-11 g++-11 ninja-build pkg-config \
-            autoconf autoconf-archive automake libtool libltdl-dev
+            autoconf autoconf-archive automake libtool libltdl-dev \
+            libcurl4-openssl-dev libsystemd-dev
         ;;
     --check) ;;
     *) echo 'Usage: native_prerequisites.sh [--install|--check]' >&2; exit 2 ;;
