@@ -1,0 +1,48 @@
+[Unit]
+Description=NexoraDB document and graph database
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=nexoradb
+Group=nexoradb
+WorkingDirectory=/var/lib/nexoradb
+EnvironmentFile=/etc/nexoradb/server.env
+ExecStart=/opt/nexoradb/current/bin/nexoradb server --host 127.0.0.1 --port 8000
+StateDirectory=nexoradb
+StateDirectoryMode=0700
+RuntimeDirectory=nexoradb
+RuntimeDirectoryMode=0700
+UMask=0077
+KillSignal=SIGTERM
+KillMode=control-group
+# An expired drain must fail visibly, not forcibly terminate native writes.
+SendSIGKILL=no
+TimeoutStartSec=120
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=nexoradb
+LimitNOFILE=65536
+TasksMax=512
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+ReadWritePaths=/var/lib/nexoradb /run/nexoradb
+
+[Install]
+WantedBy=multi-user.target

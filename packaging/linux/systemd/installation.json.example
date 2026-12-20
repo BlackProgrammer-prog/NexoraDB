@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "owner": "nexoradb",
+  "scope": "/opt/nexoradb",
+  "provider": "pip",
+  "service": "nexoradb.service",
+  "python": "/usr/bin/python3.10"
+}
