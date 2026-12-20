@@ -1,0 +1,11 @@
+[Unit]
+Description=Disposable lifecycle integration fixture
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/sleep 300
+User=nobody
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target
