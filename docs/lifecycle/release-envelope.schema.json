@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "NexoraDB pinned-key release envelope v1",
+  "type": "object",
+  "required": ["signed", "key_id", "signature"],
+  "properties": {
+    "signed": {"type": "string", "maxLength": 1048576, "description": "Exact UTF-8 JSON payload, validated by release-manifest.schema.json after signature verification"},
+    "key_id": {"type": "string", "minLength": 1},
+    "signature": {"type": "string", "pattern": "^[0-9a-fA-F]{128}$"}
+  }
+}
