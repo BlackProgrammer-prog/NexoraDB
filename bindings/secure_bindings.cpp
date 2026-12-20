@@ -153,6 +153,7 @@ void bind_secure_database(py::module_& m) {
         .def("administer",&SecureDatabase::administer,py::call_guard<py::gil_scoped_release>())
         .def("execute",&SecureDatabase::execute,py::call_guard<py::gil_scoped_release>())
         .def("ready",&SecureDatabase::ready)
+        .def("maintenance_status",&SecureDatabase::maintenanceStatus,py::call_guard<py::gil_scoped_release>())
         .def("prepare_shutdown",&SecureDatabase::prepareShutdown,py::call_guard<py::gil_scoped_release>());
     // Local service drain is not a data-access capability. Host code can
     // always release the owning object; no HTTP shutdown endpoint is exposed.
