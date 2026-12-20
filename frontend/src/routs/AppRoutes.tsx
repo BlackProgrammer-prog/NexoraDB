@@ -15,6 +15,7 @@ const RegisterPage = lazy(() => import('../pages/auth/RegisterPage').then((modul
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage').then((module) => ({ default: module.NotFoundPage })))
 const QueryPage = lazy(() => import('../pages/QueryPage').then((module) => ({ default: module.QueryPage })))
 const SecurityPage = lazy(() => import('../pages/SecurityPage').then((module) => ({ default: module.SecurityPage })))
+const UpdatesPage = lazy(() => import('../pages/UpdatesPage').then((module) => ({ default: module.UpdatesPage })))
 
 function FullPageLoading() {
   return (
@@ -58,6 +59,7 @@ export function AppRoutes() {
           <Route element={<QueryPage />} path="/query" />
           <Route element={<AppTokensPage />} path="/app-tokens" />
           <Route element={<SecurityPage />} path="/security" />
+          <Route element={<UpdatesPage />} path="/updates" />
         </Route>
       </Route>
       <Route element={<NotFoundPage />} path="*" />
