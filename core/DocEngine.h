@@ -77,6 +77,7 @@
 // ─────────────────────────────────────────────────────────────
 
 namespace nexora::security { class SecureDatabase; }
+namespace nexora::updater { class RestoreValidationAccess; }
 namespace nexora {
     namespace core {
 
@@ -1053,6 +1054,8 @@ namespace nexora {
 
             friend struct PageSessionTestAccess;
             friend class nexora::security::SecureDatabase;
+            // Offline executable only: validates a private restored copy, never exported to Python.
+            friend class nexora::updater::RestoreValidationAccess;
             DocEngine(const std::string&, const TransactionSettings&, const RocksSettings&, bool native_access);
             bool native_iam_ = false;
             std::string db_path_;
