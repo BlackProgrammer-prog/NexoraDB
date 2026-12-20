@@ -18,6 +18,8 @@ def _run_server_thread(host: str, port: int) -> None:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="nexoradb", description="NexoraDB developer commands")
     subparsers = parser.add_subparsers(dest="command", required=True)
+    from .update import register as register_update
+    register_update(subparsers)
 
     server_parser = subparsers.add_parser("server", help="Run the FastAPI admin/backend server")
     server_parser.add_argument("--host", default="0.0.0.0")
@@ -54,6 +56,9 @@ def main(argv: list[str] | None = None) -> None:
     dev_parser.add_argument("--dashboard-port", type=int, default=5173)
 
     args = parser.parse_args(argv)
+    if args.command == "update":
+        from .update import run as run_update
+        raise SystemExit(run_update(args))
 
     if args.command == "server":
         run_server(host=args.host, port=args.port, reload=args.reload)
