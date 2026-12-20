@@ -76,3 +76,15 @@ http://localhost:8000/admin
 ```
 
 Use `nexoradb dashboard --mode static` if you want to serve that folder directly on port `5173`.
+
+## Software updates
+
+Interactive administrators have a Software updates tab. It shows server/service
+state, maintenance/recovery warnings, staged request requirements, compatibility,
+progress and history. Refresh status or check GitHub/PyPI independently, optionally
+using offline cache/prereleases. Notes/errors are literal text. Requests are bounded,
+status is polled every ten seconds, and tasks/HTTP clients close on unmount.
+
+The tab uses `/system/lifecycle` and `/system/lifecycle/check`. Install, restart and
+recovery approvals stay on the database host through `nexoradb update`; the tab
+shows the host commands and does not grant an HTTP session OS authority.

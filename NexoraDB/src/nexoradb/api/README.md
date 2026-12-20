@@ -1,5 +1,28 @@
 # NexoraDB External API and Python Driver
 
+## Connect with a username and password
+
+Install `NexoraDataBase` and start an initialized NexoraDB server as shown in
+the [project quick start](../../../../README.md#quick-start).
+
+```python
+from getpass import getpass
+from nexoradb.api import NexoraDBClient
+
+with NexoraDBClient.connect(
+    url="http://127.0.0.1:8000",
+    username=input("Username: "),
+    password=getpass("Password: "),
+) as db:
+    result = db.execute("SHOW COLLECTIONS;")
+    print(result.rows)
+```
+
+The context manager logs out the session it created and closes the connection
+pool. Use HTTPS for remote servers; plain HTTP is allowed only on loopback.
+The driver connects to the server; applications do not need to construct a
+`DocEngine` or parser executor.
+
 ## Write durability
 
 Document writes now default to **Durable** in native and service startup. Select
@@ -35,12 +58,64 @@ curl -X POST http://localhost:8000/apps/tokens \
 ```python
 from nexoradb.api import connect
 
-db = connect(url="http://localhost:8000", token="<app-token>")
-
-result = db.execute("SHOW COLLECTIONS;")
-print(result.rows)
-print(result.execution_time_ms)
+with connect(url="http://localhost:8000", token="<app-token>") as db:
+    result = db.execute("SHOW COLLECTIONS;")
+    print(result.rows)
+    print(result.execution_time_ms)
 ```
 
-All driver traffic uses `/api/v1/query` and is authenticated with the app token.
+Query execution uses `/api/v1/query` by default. Connections authenticate with
+either a native login session or an application token; token permissions must
+allow the operations being executed.
 The admin monitoring dashboard reports these clients as `api-driver` connections.
+
+## Documents and queries
+
+Inside a connected client's `with` block, use document helpers or NexoraQL:
+
+```python
+db.create_collection("users")
+db.insert_one("users", {"_id": "u1", "name": "Alice", "age": 28})
+db.insert_many("users", [
+    {"_id": "u2", "name": "Bob", "age": 31},
+    {"_id": "u3", "name": "Charlie", "age": 17},
+])
+print(db.find("users", limit=10).rows)
+
+result = db.execute(
+    "SELECT name, age FROM users WHERE age >= $age LIMIT $limit;",
+    {"age": 18, "limit": 10},
+)
+print(result.rows)
+
+db.execute("UPDATE users SET age = $age WHERE _id = $id;", {"age": 29, "id": "u1"})
+db.execute("DELETE FROM users WHERE _id = $id;", {"id": "u3"})
+```
+
+Run these writes once on a fresh collection. `insert_many` accepts 1–1000
+documents per call, subject to the 2 MiB request limit. Parameters bind values;
+they cannot replace collection or field names. Graph queries also use `execute()`.
+Results expose `rows`, `columns`, `raw`, and `execution_time_ms`.
+
+## Stream results
+
+```python
+with db.cursor("SELECT * FROM users LIMIT $limit;", {"limit": 1000}, batch_size=128) as rows:
+    for document in rows:
+        print(document)
+```
+
+Keep the client open while consuming the cursor. Its context manager releases
+the response even when iteration ends early.
+
+## Handle errors
+
+`NexoraDBAuthError` reports authentication or permission failures;
+`NexoraDBPoolBusy` means no connection was acquired and the request was not sent.
+Other query failures raise `NexoraDBError`. Import these from `nexoradb.api`.
+
+`NexoraDBOutcomeUnknown` means a request may have committed before the response
+was lost. Reconcile the write before retrying. For writes submitted through
+`execute()` or `insert_many()`, pass a stable `idempotency_key` and use
+`db.query_request_status(key)` to inspect its status; retries must use the same
+key and request. The driver does not automatically retry writes.
