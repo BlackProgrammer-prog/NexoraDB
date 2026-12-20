@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "state_directory": "/var/lib/nexoradb-updates",
+  "staging_directory": "/var/lib/nexoradb-updates/staging",
+  "installation_root": "/opt/nexoradb",
+  "maintenance_file": "/etc/nexoradb/maintenance.json",
+  "service": "nexoradb.service",
+  "service_timeout_seconds": 180,
+  "update_channel": "stable",
+  "release_source": "pypi",
+  "release_envelope_url": "https://github.com/BlackProgrammer-prog/NexoraDB/releases/download/v{version}/nexoradb-{version}.envelope.json",
+  "managed_python": {"python": "/usr/bin/python3.10", "uv": "/usr/local/bin/uv", "probe_helper": "/usr/local/share/nexoradb/maintenance_probe.py", "process_timeout_seconds": 300},
+  "health": {"url": "http://127.0.0.1:8000/health/maintenance", "token_file": "/etc/nexoradb/maintenance.token"},
+  "backup": {
+    "helper": "/usr/local/bin/nexora-maintenance", "run_as_service_user": true,
+    "database": "/var/lib/nexoradb/data", "graphs": "/var/lib/nexoradb/graphs",
+    "directory": "/var/lib/nexoradb-backups", "create_before_activation": true,
+    "max_age_seconds": 86400, "require_restore_validation": true, "timeout_seconds": 600
+  },
+  "download": {"timeout_seconds": 60, "retries": 2, "max_artifact_bytes": 536870912},
+  "history_retention_events": 10000,
+  "mode": "notify_only",
+  "permissions": {"check": true, "download": false, "install": false, "restart": false, "migrate": false},
+  "auto_patch_opt_in": false,
+  "maintenance_window": false,
+  "trust": {"key_id": "PROVISION-OFFLINE", "public_key_hex": "PROVISION-OFFLINE", "minimum_sequence": 1, "expires_at": 0},
+  "environment": {
+    "installed_version": "0.5.3", "os": "linux", "arch": "x86_64", "python": "3.10",
+    "provider": "pip", "scope": "/opt/nexoradb",
+    "formats": {}
+  }
+}
